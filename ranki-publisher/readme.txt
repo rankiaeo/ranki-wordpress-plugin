@@ -2,7 +2,7 @@
 Contributors: rankiseo
 Tags: seo, content, publishing, automation, ai
 Requires at least: 5.6
-Tested up to: 7.0
+Tested up to: 7.2
 Stable tag: 1.18.0
 Requires PHP: 7.4
 License: GPL-2.0-or-later
