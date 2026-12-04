@@ -2,15 +2,15 @@
 
 ## Tech stack
 - **Language:** PHP (requires PHP 7.4+, uses 8.0 features such as union types in newer helpers)
-- **WordPress:** Requires 5.6+, tested up to 7.0
+- **WordPress:** Requires 5.6+, tested up to 7.2 (readme updated 25 November 2026)
 - **Dependencies:** None (no Composer, no npm)
-- **Current version:** 1.10.0
+- **Current version:** 1.16.1, published on WordPress.org (SVN tag committed 8 September 2026)
 - **Distribution:** WordPress.org plugin directory (primary), `ranki-publisher.zip` (manual installs)
 
 ## Repo structure
 ```
 ranki-publisher/            # The plugin itself (this is what gets zipped / committed to SVN)
-  ├── ranki-publisher.php   # Single-file plugin, ~1,100 lines
+  ├── ranki-publisher.php   # Single-file plugin, ~3,000 lines
   ├── ranki-tracker.js      # Front-end lead + call tracking script
   └── readme.txt            # WordPress.org readme, Stable tag lives here
 ranki-publisher.zip         # Packaged for manual upload to client WordPress sites
@@ -56,13 +56,13 @@ Three places, all of them required:
 ```php
 /**
  * Plugin Name: Ranki Publisher
- * Version: 1.10.0   ← bump this
+ * Version: 1.16.1   ← bump this
  */
 ```
 2. The `RANKI_VERSION` constant just below it
 3. `Stable tag:` in `ranki-publisher/readme.txt`
 
-Also update `CURRENT_PLUGIN_VERSION` in `ranki/src/lib/pluginVersion.ts` in the frontend repo. That is what the admin clients list compares each site's reported version against to show the Plugin health column, and it is kept in sync by hand. **It drifts.** As of this refresh the plugin is on 1.10.0 and that constant still reads 1.8.6, so every site between those two versions looks up to date when it isn't.
+Also update `CURRENT_PLUGIN_VERSION` in `ranki/src/lib/pluginVersion.ts` in the frontend repo. That is what the admin clients list compares each site's reported version against to show the Plugin health column, and it is kept in sync by hand, so it drifts. **Set it to the newest PUBLISHED SVN tag, not the version in this repo**, or every client is marked out of date against a version WordPress.org cannot serve them. **Warning, checked 14 September 2026: it still reads `1.8.6` on the frontend's main branch.** An earlier note here said it was bumped to 1.14.4 on 2026-08-31, but that change never landed. So the admin Plugin health column treats any site on 1.8.6 or newer as up to date, even though the published version is now 1.16.1.
 
 ## No environment variables
 The plugin has no env vars. All config is either:

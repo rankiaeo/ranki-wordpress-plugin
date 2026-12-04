@@ -1,7 +1,7 @@
 # Ranki WordPress Plugin — Handover
 
 ## The 30-second version
-Single-file PHP WordPress plugin, currently **v1.10.0** (~1,800 lines). Installed on every client's WP site. Uses a **pull-queue** design: WP polls Ranki every 5 minutes for jobs instead of accepting inbound requests. Handles publish, update, image upload, lead tracking, health checks, and one-click admin login. **Now live on the official WordPress.org plugin directory**, which is where updates come from.
+Single-file PHP WordPress plugin, currently **v1.16.1** (~3,000 lines). Installed on every client's WP site. Uses a **pull-queue** design: WP polls Ranki every 5 minutes for jobs instead of accepting inbound requests. Handles publish, update, image upload, lead tracking, health checks, and one-click admin login. **Now live on the official WordPress.org plugin directory**, which is where updates come from.
 
 ## The 7 things you must know
 
@@ -30,13 +30,13 @@ This is the single most surprising thing in the current codebase if you're going
 
 What this means in practice:
 - Sites installed from the WordPress.org directory update through the standard WordPress update notice. Nothing custom involved.
-- Releasing a version means committing it to the **WordPress.org SVN repo**, not just bumping a number in the Ranki frontend. The local SVN checkout is at `ranki-workspace/ranki-publisher-svn/` (tags `1.7.5` through `1.10.0` are published).
+- Releasing a version means committing it to the **WordPress.org SVN repo**, not just bumping a number in the Ranki frontend. The local SVN checkout is at `ranki-workspace/ranki-publisher-svn/` (tags `1.7.5` through `1.14.4`, then `1.14.6`, `1.16.0` and `1.16.1` are published. 1.14.5 and 1.15.0 were never tagged on their own; their changes reached sites inside 1.14.6 and 1.16.x).
 - Do not re-add a self-updater. It would get the plugin pulled from the directory.
 
 ### 6b. Ranki features are gated on the plugin version, and the gate is a hard refusal
 The backend refuses rather than half-applying when a site is behind:
 - `local-seo/push` needs **1.8.8** or newer (`LOCAL_SEO_MIN_PLUGIN`)
-- `seo-config/push` needs **1.10.0** or newer (`SEO_CONFIG_MIN_PLUGIN`)
+- `seo-config/push` needs **1.10.0** or newer on a Rank Math site (`SEO_CONFIG_MIN_PLUGIN`), and **1.13.0** or newer on a Yoast site (`YOAST_MIN_PLUGIN`)
 
 If you add a job action to the plugin, add its minimum version to the backend route at the same time. A client on an old plugin should get a clear "ask them to update" message, not a silent partial write.
 
@@ -77,8 +77,8 @@ Everything lives in `ranki-publisher/ranki-publisher.php`. Search by function na
 
 ## Distribution & updates
 - **Primary channel: the WordPress.org plugin directory.** The plugin is listed and live. Clients install it from WP admin search, and updates arrive through the standard WordPress update notice. There is no custom update checker in the plugin any more (removed in 1.7.5, see point 6 above).
-- **Releasing a version means an SVN commit**, not just a version bump. The checkout lives at `ranki-workspace/ranki-publisher-svn/` with `trunk/` and `tags/`. Published tags: 1.7.5, 1.7.6, 1.8.0 through 1.8.9, 1.9.0 through 1.9.2, and 1.10.0.
-- Bump the version in **four** places on release: the plugin header, the `RANKI_VERSION` constant, `Stable tag:` in `readme.txt`, and `CURRENT_PLUGIN_VERSION` in `ranki/src/lib/pluginVersion.ts` in the frontend repo. That last one is hand-synced and is the one people forget: if it is behind, the admin clients list quietly reports out-of-date sites as current.
+- **Releasing a version means an SVN commit**, not just a version bump. The checkout lives at `ranki-workspace/ranki-publisher-svn/` with `trunk/` and `tags/`. Published tags: 1.7.5, 1.7.6, 1.8.0 through 1.8.9, 1.9.0 through 1.9.2, 1.10.0 through 1.13.0, 1.14.0 through 1.14.4, 1.14.6, 1.16.0 to 1.16.3, 1.17.0 and **1.18.0** (the current `Stable tag:`, committed 30 October 2026). Enquiry details (1.15.0) are now live through 1.16.x, so the backend's `client_conversions.contact` column starts filling as sites update.
+- Bump the version in **four** places on release: the plugin header, the `RANKI_VERSION` constant, `Stable tag:` in `readme.txt`, and `CURRENT_PLUGIN_VERSION` in `ranki/src/lib/pluginVersion.ts` in the frontend repo. That last one is hand-synced and is the one people forget: if it is behind, the admin clients list quietly reports out-of-date sites as current. **Flag (2 November 2026): it still says `1.8.6`**, last changed 21 August, so every site on 1.8.6 or later shows as up to date even though 1.18.0 is out.
 - `ranki-publisher.zip` in the repo is still used for manually installed sites, and `CURRENT_PLUGIN_VERSION` in the frontend (`ranki/src/lib/pluginVersion.ts`) is what the admin clients list compares against to flag out-of-date installs. Keep it in sync by hand.
 - Always test a new version on ONE client site before rolling out to all
 
@@ -89,7 +89,7 @@ Everything lives in `ranki-publisher/ranki-publisher.php`. Search by function na
 4. Copy the generated secret key from the plugin's settings page
 5. In Ranki admin dashboard, create a test client pointing at your local WP URL + secret key
 6. Trigger a publish from Ranki, watch it land in your local WP
-7. Read `ranki-publisher/ranki-publisher.php` end to end, it's ~1,100 lines
+7. Read `ranki-publisher/ranki-publisher.php` end to end, it's ~3,000 lines
 
 ## Who to ask
 Daniel Dalal — product owner, has the full picture.

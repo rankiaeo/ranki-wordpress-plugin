@@ -67,7 +67,7 @@ Note: earlier versions also wrote `.htaccess` rules on activation to whitelist R
 - `POST /wp-json/ranki/v1/set-schema`: write JSON-LD schema onto an existing post
 - `POST /wp-json/ranki/v1/event`: visitor-facing lead / call tracking (called by `ranki-tracker.js`, rate limited per IP)
 - `POST /wp-json/ranki/v1/sso-token`: mints a single-use one-click admin login link
-- `POST /wp-json/ranki/v1/update-meta`: correct the meta description on an already-published post
+- `POST /wp-json/ranki/v1/update-meta`: correct the meta description on an already-published post. Since 1.14.6 it also accepts the title, focus keyword and canonical address, writes only the fields actually sent, and replies with what it stored
 
 ### Pull-queue job actions
 These arrive as jobs on the 5-minute poll rather than as endpoints: `publish`, `upload-image`, `update-content`, `update-meta`, `seo-config`, `local-seo`, `export-leads`.
@@ -97,9 +97,36 @@ Daniel can open a client's WordPress admin from the Ranki dashboard without know
 
 Guardrails worth knowing before touching this: the token is single-use and burned **before** the login happens (so a leaked or replayed link is dead), it only ever logs in an **administrator** account, and every use is recorded in the `ranki_sso_log` option (last 20 entries) so the site owner can see exactly when someone logged in this way.
 
-## Version
-Current: **1.10.0** (single file, ~1,800 lines of PHP, plus `ranki-tracker.js` for lead tracking, no external deps)
+## What changed in 1.16.2 to 1.18.0 (September to October 2026, all released)
+- **The FAQ block is stored exactly as Ranki sent it** (1.16.2, 23 September).
+- **The Rank Math sitemap refreshes when Ranki publishes** (1.16.3, 11 October). Rank Math only clears its cached sitemap from wp-admin and WP-Cron, so posts published by Ranki never reached it. One client's sitemap had been frozen since 9 September.
+- **The site key is only accepted in a request header** (1.17.0, 30 October). It used to be accepted in the web address too, where it ends up in server logs. Ranki itself only ever sent it as a header.
+- **Site owners can switch off one-click support login** and see its last five uses (1.17.0).
+- **Tighter enquiry limits** (1.17.0): each visitor can log at most 10 an hour and the site 100, and repeats within a minute are dropped, so spam cannot flood a client's leads.
+- **Rank Math and Yoast articles name the real author** (1.18.0, 30 October). With an SEO plugin active the article used to name whichever WordPress user published it. When the client has the author card on, the name, bio, photo and profile link Ranki stores go into the SEO plugin's own article markup, so there is one article with the right person on it.
 
-Live on the WordPress.org plugin directory. Versions 1.7.5 through 1.10.0 are published there.
+## What changed in 1.14.6, 1.16.0 and 1.16.1 (September 2026, all released)
+- **Leads from Gravity Forms, Ninja Forms, Fluent Forms and Formidable are now actually counted** (1.16.0). These four submit themselves in a way the page-side tracker never sees, so a client's own form inbox filled up while Ranki reported zero form leads. They are now recorded on the server as the form is processed, and the tracker is told about them so the same lead is never counted twice. The page the visitor first landed on is kept in a cookie, so these leads are still credited to the article that brought them.
+- **Past Gravity Forms enquiries can be pulled into Ranki** through the existing lead export job, with the name, email, phone and message, not just a count. A form that asks for first name and surname separately now reports the full name.
+- **Switched-off forms are included in a lead recovery** (1.16.1). One client recovered 16 enquiries against 19 in their own list because forms they had since turned off were skipped. Each form now also reports how many entries it holds (active, spam, trashed), so a shortfall explains itself.
+- **Ranki's site audit can fix a title, focus keyword or canonical address** without a WordPress login (1.14.6), not just the description.
+
+## What changed in 1.15.0 (September 2026, released as part of 1.16.x)
+- **The enquiry itself is sent, not just the fact that one happened.** A client used to see that a form was submitted and had to go to their own inbox to act on it. The name, email, phone and message the visitor typed now travel with the conversion event and show on their Ranki dashboard beside the page it came from.
+- **What is never sent:** passwords, payment fields and file uploads. Field labels and values are stripped of tags and truncated, and at most 12 extra fields ride along (`ranki_sanitize_contact()`).
+- **The site owner can turn it off** under Settings, Ranki Publisher, Enquiry Details (`ranki_lead_details_enabled()`). Untick it and the plugin records only that an enquiry happened, exactly as before.
+- The backend half is `migrations/034_lead_details.sql` in `ranki-backend`, which adds `client_conversions.contact` as jsonb. Rows from a site on an older plugin have it null.
+
+## What changed in 1.11.0 through 1.14.5 (August 2026)
+- **Yoast sites are configured the same way Rank Math sites already were** (1.12.0 / 1.13.0), including allowing the extra Yoast meta keys that were previously being dropped. The plugin also **reports which SEO plugin is really active on every check-in**, so Ranki can flag a site running a different one from the one on record instead of writing settings that go nowhere.
+- **Never publish onto a slug a category, tag or page already owns.** The plugin checks before creating the post.
+- **Long non-Latin addresses stay whole** (1.14.4). Hebrew slugs were being cut. 1.14.5 also matches **both spellings** of a Hebrew address when clearing a stale redirect, and a redirect rule that sent an address back where it came from is cleared rather than left in place.
+- **Article video embeds survive publishing.** WordPress's own save-time filter was stripping them; trusted video iframes are now let through, and default link protocols are kept in the content sanitizer.
+- **Each conversion carries the page the visitor arrived on**, not just the page holding the form, so a lead is credited to what actually brought it.
+
+## Version
+Current: **1.18.0** (released 30 October 2026; single file, ~3,000 lines of PHP, plus `ranki-tracker.js` for lead tracking, no external deps)
+
+Live on the WordPress.org plugin directory. Versions 1.7.5 through 1.14.4, then 1.14.6, 1.16.0 to 1.16.3, 1.17.0 and **1.18.0** are published there. 1.14.5 and 1.15.0 were never tagged separately, their changes shipped inside the later versions.
 
 Since 1.8.2 the plugin also **opts itself into WordPress auto-updates once** (1.8.6). WordPress leaves plugin auto-updates off until someone turns them on per plugin, so a released fix was waiting on a manual click on every site. If a client would rather update by hand, switching auto-updates off for Ranki Publisher sticks.
