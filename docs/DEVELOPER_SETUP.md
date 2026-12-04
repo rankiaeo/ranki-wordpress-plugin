@@ -1,83 +1,53 @@
-# Ranki WordPress Plugin — Developer Setup
+# Ranki WordPress Plugin: Developer Setup
 
-## Tech stack
-- **Language:** PHP (requires PHP 7.4+, uses 8.0 features such as union types in newer helpers)
-- **WordPress:** Requires 5.6+, tested up to 7.2 (readme updated 25 November 2026)
-- **Dependencies:** None (no Composer, no npm)
-- **Current version:** 1.16.1, published on WordPress.org (SVN tag committed 8 September 2026)
-- **Distribution:** WordPress.org plugin directory (primary), `ranki-publisher.zip` (manual installs)
+## Stack
 
-## Repo structure
+- PHP 7.4 or newer, WordPress 5.6 or newer, tested up to 7.2. No Composer, no npm, no build step.
+- Version 1.18.0 as of 30 October 2026. The plugin header is the source of truth.
+
+## Repo layout
+
 ```
-ranki-publisher/            # The plugin itself (this is what gets zipped / committed to SVN)
-  ├── ranki-publisher.php   # Single-file plugin, ~3,000 lines
-  ├── ranki-tracker.js      # Front-end lead + call tracking script
-  └── readme.txt            # WordPress.org readme, Stable tag lives here
-ranki-publisher.zip         # Packaged for manual upload to client WordPress sites
-```
-
-The WordPress.org SVN checkout is a **separate folder**, not part of this repo: `ranki-workspace/ranki-publisher-svn/` (`trunk/`, `tags/`, `assets/`).
-
-## Development
-
-### Local dev setup
-1. Get a local WordPress running (Local by Flywheel, XAMPP, or a Docker WP image)
-2. Symlink `ranki-publisher/` into your local WP's `wp-content/plugins/` folder:
-   ```bash
-   ln -s /Users/daniel/Documents/GitHub/ranki-wordpress-plugin/ranki-publisher /path/to/local-wp/wp-content/plugins/ranki-publisher
-   ```
-3. Activate the plugin in WP admin
-4. Edit `ranki-publisher.php` — changes take effect on page reload
-
-### Building a new zip for distribution
-```bash
-cd /Users/daniel/Documents/GitHub/ranki-wordpress-plugin
-rm ranki-publisher.zip
-zip -r ranki-publisher.zip ranki-publisher/
+ranki-publisher/
+  ranki-publisher.php   the whole plugin, about 3,200 lines
+  ranki-tracker.js      enquiry and call tracking, inlined into pages
+  readme.txt            WordPress.org readme, holds Stable tag
+ranki-publisher.zip     manual-install package, rebuilt on each release
+assets-src/             banner.html and icon.html, sources for the directory artwork
 ```
 
-Upload the new zip to client sites via WP Admin → Plugins → Add New → Upload. This is only for sites installed before the directory listing. Everyone else updates from WordPress.org.
+The WordPress.org SVN checkout is a separate folder, `ranki-workspace/ranki-publisher-svn/` (`trunk/`, `tags/`, `assets/`), not part of this git repo.
 
-### Releasing to WordPress.org
-The plugin is live on the directory, so a release is an SVN commit:
+## Local development
 
-1. Copy the updated `ranki-publisher/` files into `ranki-publisher-svn/trunk/`
-2. Commit trunk
-3. Copy trunk into `ranki-publisher-svn/tags/<version>/` and commit that too
+1. Run a local WordPress (Local, XAMPP or a Docker image).
+2. Symlink the plugin in: `ln -s <this repo>/ranki-publisher <local wp>/wp-content/plugins/ranki-publisher`
+3. Activate it in WP admin. Edits take effect on the next page load.
 
-WordPress serves the version named by `Stable tag:` in `readme.txt`, so a release that doesn't update that line ships nothing to anybody.
+## Releasing
 
-**There is no self-update code in the plugin.** It was removed in 1.7.5 because WordPress.org does not permit a directory-hosted plugin to run its own update checker. Do not add it back.
+A release is an SVN commit, never a zip upload. WordPress.org serves whatever `Stable tag:` names.
 
-### Version bumping
-Three places, all of them required:
+1. Bump three things to the same number: the header `Version:`, the `RANKI_VERSION` constant, and `Stable tag:` in `readme.txt`. Add a changelog entry in `readme.txt`.
+2. Test on one client site.
+3. Copy `ranki-publisher/` into `ranki-publisher-svn/trunk/` and commit, then copy trunk to `ranki-publisher-svn/tags/<version>/` and commit that.
+4. Rebuild the zip: `rm ranki-publisher.zip && zip -r ranki-publisher.zip ranki-publisher/`. Only sites installed before the directory listing ever need it.
+5. Set `CURRENT_PLUGIN_VERSION` in `ranki/src/lib/pluginVersion.ts` (frontend repo) to the newest published tag. The admin clients list compares each site against it. It is synced by hand and sat on 1.8.6 from August to December 2026, so every site looked up to date.
 
-1. The plugin header in `ranki-publisher/ranki-publisher.php`:
-```php
-/**
- * Plugin Name: Ranki Publisher
- * Version: 1.16.1   ← bump this
- */
-```
-2. The `RANKI_VERSION` constant just below it
-3. `Stable tag:` in `ranki-publisher/readme.txt`
+There is no self-update code in the plugin and none may be added (removed in 1.7.5, WordPress.org forbids it).
 
-Also update `CURRENT_PLUGIN_VERSION` in `ranki/src/lib/pluginVersion.ts` in the frontend repo. That is what the admin clients list compares each site's reported version against to show the Plugin health column, and it is kept in sync by hand, so it drifts. **Set it to the newest PUBLISHED SVN tag, not the version in this repo**, or every client is marked out of date against a version WordPress.org cannot serve them. **Warning, checked 14 September 2026: it still reads `1.8.6` on the frontend's main branch.** An earlier note here said it was bumped to 1.14.4 on 2026-08-31, but that change never landed. So the admin Plugin health column treats any site on 1.8.6 or newer as up to date, even though the published version is now 1.16.1.
+## Configuration
 
-## No environment variables
-The plugin has no env vars. All config is either:
-- Hardcoded in the PHP file (backend URL, update check URL)
-- Stored in `wp_options` table on the client site:
-  - `ranki_secret_key` — auth key (auto-generated on activation)
+No environment variables. The backend address is the `RANKI_API_BASE` constant. Everything else is in the client site's `wp_options`:
 
-## External services it calls
-| Service | Purpose |
-|---------|---------|
-| `https://ranki-backend-production.up.railway.app` | Pull-queue polling: asks for jobs every 5 min, and reports its own version in the `X-Ranki-Plugin-Version` header |
+| Option | What |
+|--------|------|
+| `ranki_secret_key` | the site's key, generated on activation |
+| `ranki_post_author_id`, `ranki_default_category` | who new posts are credited to and where they are filed |
+| `ranki_preferred_source` | Google preferred-source button on or off |
+| `ranki_lead_details` | send the enquiry's own details, or only that one happened |
+| `ranki_sso_enabled` | one-click admin login allowed or not |
 
-That's the only outbound call now. The plugin used to also hit `https://ranki.com.au/api/plugin/info` for update checks, but that was removed in 1.7.5. The frontend route still exists and still serves version info, it just no longer has a caller in the plugin.
+## What it talks to
 
-## Authentication
-The `ranki_secret_key` is generated once on plugin activation. The same key must be entered in the Ranki admin dashboard to link a client site. Verification uses `hash_equals()` (timing-safe comparison).
-
-Expected header on incoming requests: `X-Ranki-Key: <secret>`, or query param: `?ranki_key=<secret>`.
+Only the Ranki backend (`https://ranki-backend-production.up.railway.app/api`): `/wp-sync/poll` every 5 minutes and `/wp-sync/done` with results, sending `X-Ranki-Key`, `X-Ranki-Site` and `X-Ranki-Plugin-Version`. Incoming requests must carry the key in the `X-Ranki-Key` header; it is not accepted in the URL.
