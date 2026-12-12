@@ -262,13 +262,48 @@
 		sendForm( 'wpforms', form );
 	} );
 
+	// Avada / Fusion Forms (form.fusion-form), the form builder inside the Avada theme.
+	// Its submit button runs jQuery( form ).trigger( 'submit' ), which calls the native
+	// form.submit() method, and that method fires no submit event, so the listener below
+	// never sees it. Same blind spot that hid Gravity, Ninja, Fluent and Formidable
+	// before 1.16.0. Found on a client whose site had recorded no enquiry at all since
+	// the day tracking shipped, while his own inbox had them.
+	//
+	// 'fusion-form-before-submit' carries the form with its values still in place, but
+	// it fires before Avada validates, checks its honeypot and posts. So the values are
+	// read there and held, and the enquiry is only sent once Avada's own request comes
+	// back a success: an abandoned or spam submission is never counted.
+	var avadaHeld = null;
+	window.addEventListener( 'fusion-form-before-submit', function ( e ) {
+		var form = e.detail && e.detail.form;
+		form = form && form.jquery ? form[ 0 ] : form;
+		if ( ! form ) return;
+		avadaHeld = details ? toContact( readEntries( form ) ) : null;
+	} );
+	if ( window.jQuery && window.jQuery( document ).ajaxSuccess ) {
+		window.jQuery( document ).ajaxSuccess( function ( _event, _xhr, settings, data ) {
+			var body = settings && settings.data;
+			// Avada posts FormData, so the action name is inside the body, not the URL.
+			if ( ! body || typeof body.get !== 'function' ) return;
+			if ( body.get( 'action' ) !== 'fusion_form_submit_ajax' ) return;
+			if ( ! data || data.captcha || data.status !== 'success' ) return;
+			var held = avadaHeld;
+			avadaHeld = null;
+			if ( skipTypes.indexOf( 'avada' ) !== -1 ) return;
+			send( 'form_lead', 'avada', null, held );
+		} );
+	}
+
 	// All other form submissions — Elementor, Gravity Forms, plain HTML.
 	// CF7 (.wpcf7) and WPForms (.wpforms-form) are skipped to avoid double-counting.
+	// Avada is handled above, on its own request, so it is skipped here too: its
+	// trigger( 'submit' ) fires no event today, but a future Avada could change that.
 	document.addEventListener( 'submit', function ( e ) {
 		var form = e.target;
 		if ( ! form || form.tagName !== 'FORM' ) return;
 		if ( form.closest( '.wpcf7' ) ) return;
 		if ( form.closest( '.wpforms-form' ) ) return;
+		if ( form.closest( '.fusion-form' ) || ( form.className || '' ).indexOf( 'fusion-form' ) !== -1 ) return;
 
 		var type = 'html';
 		if ( form.closest( '.elementor-form' ) )          type = 'elementor';
